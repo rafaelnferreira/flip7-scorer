@@ -79,6 +79,32 @@ export function applyRoundScoreInput(raw: string): {
   };
 }
 
+/** Digits-only draft for the player count field; count is set only when in range. */
+export function parsePlayerCountInput(raw: string): {
+  displayed: string;
+  count: number | null;
+} {
+  const displayed = raw.replace(/\D/g, '');
+  if (!displayed) {
+    return { displayed: '', count: null };
+  }
+  const parsed = Number.parseInt(displayed, 10);
+  if (!Number.isFinite(parsed) || parsed < MIN_PLAYERS || parsed > MAX_PLAYERS) {
+    return { displayed, count: null };
+  }
+  return { displayed, count: parsed };
+}
+
+/** Clamp a draft player count to [MIN_PLAYERS, MAX_PLAYERS] for blur/commit. */
+export function clampPlayerCount(raw: string | number): number {
+  const parsed =
+    typeof raw === 'number' ? raw : Number.parseInt(String(raw).replace(/\D/g, ''), 10);
+  if (!Number.isFinite(parsed) || Number.isNaN(parsed)) {
+    return MIN_PLAYERS;
+  }
+  return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, parsed));
+}
+
 function parseScore(value: string): number {
   if (!value) {
     return 0;
