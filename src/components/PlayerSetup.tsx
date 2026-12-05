@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { MAX_PLAYERS, MIN_PLAYERS } from '../gameReducer';
+import {
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  clampPlayerCount,
+  parsePlayerCountInput,
+} from '../gameReducer';
 import { createPlayerId, type IdentifiedPlayer } from '../player';
 import { VictoryLeaderboard } from './VictoryLeaderboard';
 
@@ -28,6 +33,7 @@ export function PlayerSetup({
       ? initialPlayers.slice(0, MAX_PLAYERS)
       : defaultPlayers(MIN_PLAYERS);
   const [playerCount, setPlayerCount] = useState(seededPlayers.length);
+  const [countInput, setCountInput] = useState(String(seededPlayers.length));
   const [players, setPlayers] = useState<IdentifiedPlayer[]>(seededPlayers);
 
   useEffect(() => {
@@ -49,11 +55,17 @@ export function PlayerSetup({
   }, [playerCount]);
 
   const handleCountChange = (value: string) => {
-    const parsed = Number.parseInt(value.replace(/\D/g, ''), 10);
-    if (Number.isNaN(parsed)) {
-      return;
+    const { displayed, count } = parsePlayerCountInput(value);
+    setCountInput(displayed);
+    if (count !== null) {
+      setPlayerCount(count);
     }
-    setPlayerCount(Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, parsed)));
+  };
+
+  const handleCountBlur = () => {
+    const clamped = clampPlayerCount(countInput);
+    setCountInput(String(clamped));
+    setPlayerCount(clamped);
   };
 
   const handleNameChange = (playerId: string, value: string) => {
@@ -61,6 +73,8 @@ export function PlayerSetup({
       current.map((player) => (player.id === playerId ? { ...player, name: value } : player)),
     );
   };
+
+  const countDraftValid = parsePlayerCountInput(countInput).count !== null;
 
   return (
     <section className="card setup-card">
@@ -75,8 +89,9 @@ export function PlayerSetup({
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
-          value={playerCount}
+          value={countInput}
           onChange={(event) => handleCountChange(event.target.value)}
+          onBlur={handleCountBlur}
           aria-label="Number of players"
         />
       </label>
@@ -106,7 +121,7 @@ export function PlayerSetup({
         type="button"
         className="btn btn-primary"
         onClick={() => onStart(players)}
-        disabled={playerCount < MIN_PLAYERS}
+        disabled={!countDraftValid || playerCount < MIN_PLAYERS}
       >
         Start Game
       </button>
